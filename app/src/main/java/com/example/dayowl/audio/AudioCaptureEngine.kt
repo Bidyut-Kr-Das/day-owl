@@ -63,10 +63,10 @@ class AudioCaptureEngine(
             .build()
 
         // Playback capture routes through the mixer, so there is no fast capture path and
-        // setPerformanceMode would be silently ignored. minBufferSize at 48k mono is already
+        // setPerformanceMode would be silently ignored. minBufferSize at 48k stereo is already
         // several frames deep at 10ms - leave it alone.
         val minBufferSize = AudioRecord.getMinBufferSize(
-            AudioConfig.SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioConfig.AUDIO_FORMAT
+            AudioConfig.SAMPLE_RATE, AudioFormat.CHANNEL_IN_STEREO, AudioConfig.AUDIO_FORMAT
         )
 
         try {
@@ -75,7 +75,7 @@ class AudioCaptureEngine(
                     AudioFormat.Builder()
                         .setEncoding(AudioConfig.AUDIO_FORMAT)
                         .setSampleRate(AudioConfig.SAMPLE_RATE)
-                        .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+                        .setChannelMask(AudioFormat.CHANNEL_IN_STEREO)
                         .build()
                 )
                 .setAudioPlaybackCaptureConfig(config)
@@ -133,7 +133,7 @@ class AudioCaptureEngine(
 
             // Opus needs exactly one whole frame; a short read is completed by readFrame.
             val curLen = try {
-                enc.encode(pcm, 0, AudioConfig.SAMPLES_PER_FRAME, cur, 0, cur.size)
+                enc.encode(pcm, 0, AudioConfig.SAMPLES_PER_CHANNEL, cur, 0, cur.size)
             } catch (e: OpusException) {
                 Log.w(TAG, "Opus encode failed", e)
                 continue

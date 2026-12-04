@@ -7,7 +7,7 @@ join over local WiFi. No internet, no account, no pairing.
 
 | Latency | Codec | Loss recovery | Discovery |
 |:---:|:---:|:---:|:---:|
-| **40–80 ms** | Opus 48 kHz mono, 128 kbps | every packet carries the previous frame too | automatic, both directions |
+| **40–80 ms** | Opus 48 kHz stereo, 128 kbps | every packet carries the previous frame too | automatic, both directions |
 
 ---
 
@@ -37,7 +37,7 @@ A lock-free 64-slot ring. Target depth starts at 30 ms and moves between 20 and 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/jitter-dark.svg">
-  <img alt="State machine: Priming fills to 3 frames, then Playing. A miss moves to Concealing, which raises the target by one frame and holds play-out. Playing drops a frame when too deep and lowers the target after 10 clean seconds." src="docs/diagrams/jitter-light.svg">
+  <img alt="State machine: Priming fills to 3 frames, then Playing. A miss moves to Concealing, which raises the target by one frame per late frame and holds play-out. Playing drops a frame when too deep and lowers the target after 10 clean seconds." src="docs/diagrams/jitter-light.svg">
 </picture>
 
 ---
@@ -82,5 +82,4 @@ JDK 21, AGP 9.3.1, Gradle 9.5. Pushing a `v*` tag publishes a signed release APK
 
 - **Not encrypted.** Fine for a living room, not for anything sensitive.
 - **Screen-off hosting** keeps working but jitter rises.
-- **Mono** only.
-- **Not compatible with 1.1.x** (packet format v2).
+- **Not compatible with 1.2.x or older** (packet format v3).

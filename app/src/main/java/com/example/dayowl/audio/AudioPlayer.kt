@@ -48,7 +48,7 @@ class AudioPlayer {
 
     private fun buildTrack(): Boolean {
         val min = AudioTrack.getMinBufferSize(
-            AudioConfig.SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioConfig.AUDIO_FORMAT
+            AudioConfig.SAMPLE_RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioConfig.AUDIO_FORMAT
         )
         val track = try {
             AudioTrack.Builder()
@@ -62,7 +62,7 @@ class AudioPlayer {
                     AudioFormat.Builder()
                         .setEncoding(AudioConfig.AUDIO_FORMAT)
                         .setSampleRate(AudioConfig.SAMPLE_RATE)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
                         .build()
                 )
                 .setBufferSizeInBytes(maxOf(min, 3 * AudioConfig.FRAME_SIZE_BYTES))
@@ -142,18 +142,18 @@ class AudioPlayer {
             // the buzz the old repeat-last-frame produced.
             val samples = try {
                 if (frame === FrameRing.LOST) {
-                    decoder.decode(null, 0, 0, pcm, 0, AudioConfig.SAMPLES_PER_FRAME, false)
+                    decoder.decode(null, 0, 0, pcm, 0, AudioConfig.SAMPLES_PER_CHANNEL, false)
                 } else {
-                    decoder.decode(frame, 0, ring.frameLen, pcm, 0, AudioConfig.SAMPLES_PER_FRAME, false)
+                    decoder.decode(frame, 0, ring.frameLen, pcm, 0, AudioConfig.SAMPLES_PER_CHANNEL, false)
                 }
             } catch (e: OpusException) {
                 Log.w(TAG, "Opus decode failed", e)
                 pcm.fill(0)
-                AudioConfig.SAMPLES_PER_FRAME
+                AudioConfig.SAMPLES_PER_CHANNEL
             }
 
             val track = audioTrack ?: break
-            val n = track.write(pcm, 0, samples, AudioTrack.WRITE_BLOCKING)
+            val n = track.write(pcm, 0, samples * AudioConfig.CHANNELS, AudioTrack.WRITE_BLOCKING) // decode counts per channel
             if (n <= 0) {
                 // ERROR_DEAD_OBJECT / ERROR_INVALID_OPERATION. Without this branch the loop,
                 // having no sleep, would spin at 100% CPU forever.

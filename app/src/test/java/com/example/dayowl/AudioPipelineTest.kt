@@ -24,17 +24,20 @@ class AudioPipelineTest {
 
     @Test
     fun `opus round trips a tone and conceals a lost frame`() {
-        val n = AudioConfig.SAMPLES_PER_FRAME
+        val n = AudioConfig.SAMPLES_PER_CHANNEL
         val enc = OpusEncoder(AudioConfig.SAMPLE_RATE, AudioConfig.CHANNELS, OpusApplication.OPUS_APPLICATION_RESTRICTED_LOWDELAY)
         enc.setBitrate(AudioConfig.OPUS_BITRATE)
         val dec = OpusDecoder(AudioConfig.SAMPLE_RATE, AudioConfig.CHANNELS)
-        val pcm = ShortArray(n)
-        val out = ShortArray(n)
+        val pcm = ShortArray(AudioConfig.SAMPLES_PER_FRAME)
+        val out = ShortArray(AudioConfig.SAMPLES_PER_FRAME)
         val packet = ByteArray(AudioConfig.MAX_OPUS_FRAME_BYTES)
         var t = 0
         var energy = 0.0
         repeat(20) {
-            for (i in 0 until n) pcm[i] = (8000 * sin(2 * PI * 440 * t++ / AudioConfig.SAMPLE_RATE)).toInt().toShort()
+            for (i in 0 until n) {
+                val v = (8000 * sin(2 * PI * 440 * t++ / AudioConfig.SAMPLE_RATE)).toInt().toShort()
+                for (c in 0 until AudioConfig.CHANNELS) pcm[i * AudioConfig.CHANNELS + c] = v
+            }
             val len = enc.encode(pcm, 0, n, packet, 0, packet.size)
             assertTrue("frame too big: " + len, len in 1..AudioConfig.MAX_OPUS_FRAME_BYTES)
             assertEquals(n, dec.decode(packet, 0, len, out, 0, n, false))
@@ -179,7 +182,7 @@ class AudioPipelineTest {
     }
 
     @Test
-    fun `an underrun holds position and raises the target once per run`() {
+    fun `an underrun holds position and raises the target once per late frame`() {
         val r = ring()
         for (s in 0L..2L) r.feed(s, 7)
         repeat(3) { r.next() } // seq 0..2 played, nothing newer has arrived
@@ -187,10 +190,25 @@ class AudioPipelineTest {
 
         repeat(3) { assertSame(FrameRing.LOST, r.next()) }
         assertEquals(held, r.playoutSeq) // waits for seq 3 instead of skipping it
-        assertEquals(3, r.target) // one raise for the whole run, not three
+        assertEquals(4, r.target) // 2 + one per late frame, capped at maxTarget
 
         r.feed(3L, 3)
         assertArrayEquals(byteArrayOf(3, 3, 3, 3), r.next()) // nothing skipped
+    }
+
+    @Test
+    fun `a wifi stall then burst plays every late frame instead of dropping them`() {
+        val r = FrameRing()
+        var sent = 0L
+        val played = mutableListOf<Long>()
+        // 10ms ticks: the host makes one frame per tick, frames 20..29 are held by the air and land at tick 30.
+        for (tick in 0L until 60L) {
+            if (tick !in 20L until 30L) while (sent <= tick) { r.feed(sent, sent.toByte()); sent++ }
+            val f = r.next()
+            if (f != null && f !== FrameRing.LOST) played += f[0].toLong()
+        }
+        assertEquals(0L, r.droppedCount)
+        assertEquals((0L..played.last()).toList(), played) // nothing skipped
     }
 
     @Test

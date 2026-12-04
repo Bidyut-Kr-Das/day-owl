@@ -116,8 +116,10 @@ class FrameRing(
 
         concealedCount++
         cleanRun = 0
-        // One raise per run of misses: a 200ms outage is one event, not twenty.
-        if (!inMiss && target < maxTarget) target++
+        // A late frame (underrun) raises the target once per frame, so after a WiFi stall the
+        // buffer is as deep as the stall was and the burst that follows plays instead of being
+        // dropped. A frame lost for good raises it only once per run.
+        if ((!inMiss || playoutSeq > l) && target < maxTarget) target++
         inMiss = true
         // Not arrived yet (underrun): hold position so the buffer deepens. Lost for good: move on.
         if (playoutSeq <= l) playoutSeq++

@@ -3,18 +3,20 @@ package com.example.dayowl.audio
 import android.media.AudioFormat
 
 object AudioConfig {
-    // 2: Opus frames with the previous frame carried as redundancy. v1 (raw PCM) peers reject it.
-    const val PROTOCOL_VERSION: Byte = 2
+    // 3: stereo. 2: mono Opus frames with the previous frame carried as redundancy. v1 (raw PCM) peers reject it.
+    const val PROTOCOL_VERSION: Byte = 3
 
     const val SAMPLE_RATE = 48000
-    const val CHANNELS = 1 // Mono
+    const val CHANNELS = 2 // Stereo, interleaved L R
     const val AUDIO_FORMAT = AudioFormat.ENCODING_PCM_16BIT
 
     // 10ms is the shortest frame Opus codes at full quality, and the lowest-latency choice here.
     const val FRAME_DURATION_MS = 10
-    const val SAMPLES_PER_FRAME = SAMPLE_RATE * CHANNELS * FRAME_DURATION_MS / 1000 // 480
+    // Opus counts a frame per channel; PCM buffers hold all channels interleaved.
+    const val SAMPLES_PER_CHANNEL = SAMPLE_RATE * FRAME_DURATION_MS / 1000 // 480
+    const val SAMPLES_PER_FRAME = SAMPLES_PER_CHANNEL * CHANNELS // 960
 
-    // 48000 samples/sec * 1 channel * 2 bytes/sample * 0.010 sec = 960 bytes of decoded PCM
+    // 48000 samples/sec * 2 channels * 2 bytes/sample * 0.010 sec = 1920 bytes of decoded PCM
     const val BYTES_PER_SAMPLE = 2
     const val FRAME_SIZE_BYTES = SAMPLES_PER_FRAME * BYTES_PER_SAMPLE
 
