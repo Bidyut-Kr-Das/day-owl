@@ -2,20 +2,11 @@ package com.example.dayowl.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +18,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
@@ -69,8 +59,7 @@ fun RobotCompanion(
     controller: RobotAnimationController,
     modifier: Modifier = Modifier,
     prop: RobotProp = RobotProp.NONE,
-    size: Dp = 200.dp,
-    notes: Boolean = false
+    size: Dp = 200.dp
 ) {
     val state by controller.state.collectAsState()
     var visible by remember { mutableStateOf(false) }
@@ -109,7 +98,6 @@ fun RobotCompanion(
             contentAlignment = Alignment.Center
         ) {
             RobotRenderer(state, prop, size, visible)
-            if (notes) FloatingNotes(size)
         }
     }
 }
@@ -162,22 +150,4 @@ private fun rememberGatedLifecycle(visible: Boolean): Lifecycle {
         onDispose { parent.removeObserver(observer) }
     }
     return owner.registry
-}
-
-@Composable
-private fun FloatingNotes(size: Dp) {
-    val t by rememberInfiniteTransition(label = "Notes").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(2600), RepeatMode.Reverse), label = "NoteDrift"
-    )
-    val tint = MaterialTheme.colorScheme.primary
-    listOf(-0.42f to -0.20f, 0.40f to -0.30f, 0.38f to 0.18f, -0.40f to 0.22f).forEachIndexed { i, (x, y) ->
-        val phase = if (i % 2 == 0) t else 1f - t
-        Icon(
-            Icons.Default.MusicNote, null, tint = tint,
-            modifier = Modifier
-                .size(size * 0.12f)
-                .offset(x = size * x, y = size * y - size * 0.04f * phase)
-                .alpha(0.45f + 0.45f * phase)
-        )
-    }
 }

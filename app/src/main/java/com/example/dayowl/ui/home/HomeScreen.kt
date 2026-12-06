@@ -168,7 +168,7 @@ private fun RobotWelcome(isBroadcasting: Boolean) {
         ) {
             val shape = RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp)
             Text(
-                "Hey! Ready to\nlisten together?",
+                "Tap Host to share\nyour sound.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
@@ -180,7 +180,7 @@ private fun RobotWelcome(isBroadcasting: Boolean) {
             )
         }
         if (!bubble) Spacer(Modifier.height(52.dp))
-        RobotCompanion(robot, Modifier.fillMaxWidth().height(220.dp), size = 210.dp, notes = true)
+        RobotCompanion(robot, Modifier.fillMaxWidth().height(220.dp), size = 210.dp)
         // Green only while this phone really is broadcasting; otherwise a plain label.
         ConnectionStatusIndicator(
             text = if (isBroadcasting) "You're hosting" else "Local audio sharing",

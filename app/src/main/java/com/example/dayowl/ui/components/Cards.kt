@@ -35,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,7 +43,7 @@ import com.example.dayowl.ui.theme.Spacing
 
 val CardShape = RoundedCornerShape(20.dp)
 
-/** The bordered graphite panel every screen is built from, with a soft shadow beneath. */
+/** The bordered graphite panel every screen is built from. Border only: shadows don't read on dark. */
 @Composable
 fun DayOwlCard(
     modifier: Modifier = Modifier,
@@ -58,7 +57,6 @@ fun DayOwlCard(
     Column(
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .shadow(10.dp, CardShape, ambientColor = Color.Black, spotColor = Color.Black)
             .clip(CardShape)
             .background(color)
             .border(1.dp, borderColor, CardShape)
@@ -116,7 +114,6 @@ fun IconBadge(icon: ImageVector, container: Color, content: Color, modifier: Mod
     Box(
         modifier = modifier
             .size(44.dp)
-            .shadow(10.dp, CircleShape, ambientColor = container, spotColor = container)
             .clip(CircleShape)
             .background(container),
         contentAlignment = Alignment.Center

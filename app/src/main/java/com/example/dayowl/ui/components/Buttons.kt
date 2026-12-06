@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -66,8 +65,6 @@ fun PrimaryActionButton(
             .fillMaxWidth()
             .height(56.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            // A soft glow in the button's own colour rather than a grey drop shadow.
-            .shadow(14.dp, CircleShape, ambientColor = containerColor, spotColor = containerColor)
     ) {
         ButtonContent(text, icon, loading)
     }

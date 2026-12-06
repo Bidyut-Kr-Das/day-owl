@@ -76,8 +76,7 @@ internal fun ActiveHostingContent(
             rememberRobotController(if (celebrate) RobotEvent.HOSTING_STARTED else RobotEvent.HOSTING),
             Modifier.fillMaxWidth().height(230.dp),
             prop = RobotProp.SPEAKER,
-            size = 230.dp,
-            notes = true
+            size = 230.dp
         )
 
         val net = networkLabel(network)

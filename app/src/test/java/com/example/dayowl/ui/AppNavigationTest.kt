@@ -113,7 +113,7 @@ class AppNavigationTest {
     fun joinFlow_joinStartsClientService_connectOpensSession_leaveReturns() {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         rule.onNodeWithText("Join a Session").performScrollTo().performClick()
-        rule.onNodeWithText("Searching…").assertExists()
+        rule.onNodeWithText("Looking for nearby listening sessions…").assertExists()
 
         // What DiscoveryManager publishes when a host answers. TEST-NET address: nothing will reply.
         val host = SessionInfo("Asmita Session", "192.0.2.1", 5000, "Asmita Session")

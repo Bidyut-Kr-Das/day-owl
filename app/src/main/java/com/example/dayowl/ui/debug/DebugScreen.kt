@@ -25,6 +25,7 @@ import com.example.dayowl.ui.robot.resolveClip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.example.dayowl.ui.components.DayOwlTopBar
+import com.example.dayowl.ui.components.ScreenTitle
 import com.example.dayowl.ui.components.StatRow
 import com.example.dayowl.ui.theme.Spacing
 
@@ -33,10 +34,7 @@ fun DebugScreen(onNavigateBack: () -> Unit) {
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            DayOwlTopBar(
-                title = "Debug",
-                onNavigateBack = onNavigateBack
-            )
+            DayOwlTopBar(onNavigateBack = onNavigateBack)
         }
     ) { padding ->
         LazyColumn(
@@ -49,6 +47,7 @@ fun DebugScreen(onNavigateBack: () -> Unit) {
                 bottom = Spacing.xxl
             )
         ) {
+            item { ScreenTitle("Debug") }
             item {
                 Text(
                     text = "Runtime counters live in logcat and are not read back into the UI. " +

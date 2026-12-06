@@ -46,6 +46,7 @@ import com.example.dayowl.ui.components.EmptyStateView
 import com.example.dayowl.ui.components.InfoRow
 import com.example.dayowl.ui.components.PrimaryActionButton
 import com.example.dayowl.ui.components.RobotCompanion
+import com.example.dayowl.ui.components.ScreenTitle
 import com.example.dayowl.ui.robot.RobotEvent
 import com.example.dayowl.ui.robot.RobotProp
 import com.example.dayowl.ui.components.rememberRobotController
@@ -88,18 +89,19 @@ internal fun DiscoverContent(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            DayOwlTopBar(
-                title = "Find your people",
-                subtitle = "Looking for nearby listening sessions…",
-                onNavigateBack = onBack
-            )
+            DayOwlTopBar(onNavigateBack = onBack)
         }
     ) { padding ->
+        Column(Modifier.padding(padding)) {
+        ScreenTitle(
+            "Find your people",
+            Modifier.padding(horizontal = Spacing.md),
+            subtitle = "Looking for nearby listening sessions…"
+        )
         AnimatedContent(
             targetState = mode,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "DiscoverMode",
-            modifier = Modifier.padding(padding)
+            label = "DiscoverMode"
         ) { m ->
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.md),
@@ -128,6 +130,7 @@ internal fun DiscoverContent(
                 }
             }
         }
+        }
     }
 }
 
@@ -145,7 +148,6 @@ private fun SearchingBody(
     RadarSearchingView(baseSize = 250.dp) {
         RobotCompanion(robot, Modifier.size(170.dp), prop = RobotProp.BINOCULARS, size = 170.dp)
     }
-    SearchingPill()
 
     state.failedJoin?.let {
         Spacer(Modifier.height(12.dp))
@@ -188,21 +190,6 @@ private fun SearchingBody(
     Spacer(Modifier.height(Spacing.sm))
     JoinActions(state, onJoin, onOpen, onLeave)
     Spacer(Modifier.height(Spacing.lg))
-}
-
-@Composable
-private fun SearchingPill() {
-    DayOwlCard(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().padding(Spacing.md),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            Spacer(Modifier.width(12.dp))
-            Text("Searching…", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-        }
-    }
 }
 
 @Composable

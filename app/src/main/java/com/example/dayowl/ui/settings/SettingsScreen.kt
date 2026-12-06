@@ -42,6 +42,7 @@ import com.example.dayowl.ui.components.DayOwlCard
 import com.example.dayowl.ui.components.DisplayNameDialog
 import com.example.dayowl.ui.components.InfoRow
 import com.example.dayowl.ui.components.RobotCompanion
+import com.example.dayowl.ui.components.ScreenTitle
 import com.example.dayowl.ui.robot.RobotEvent
 import com.example.dayowl.ui.components.rememberRobotController
 import com.example.dayowl.ui.theme.Spacing
@@ -89,8 +90,7 @@ internal fun SettingsContent(
         Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.md)
     ) {
         Spacer(Modifier.height(Spacing.lg))
-        Text("Settings", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
-        Spacer(Modifier.height(Spacing.md))
+        ScreenTitle("Settings")
 
         DayOwlCard(Modifier.fillMaxWidth()) {
             InfoRow(Icons.Default.GraphicEq, "Audio Quality", subtitle = AUDIO_QUALITY, iconTint = MaterialTheme.colorScheme.primary)

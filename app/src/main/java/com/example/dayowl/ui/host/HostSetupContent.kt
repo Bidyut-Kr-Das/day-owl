@@ -41,6 +41,7 @@ import com.example.dayowl.ui.components.DayOwlTopBar
 import com.example.dayowl.ui.components.InfoRow
 import com.example.dayowl.ui.components.PrimaryActionButton
 import com.example.dayowl.ui.components.RobotCompanion
+import com.example.dayowl.ui.components.ScreenTitle
 import com.example.dayowl.ui.robot.RobotEvent
 import com.example.dayowl.ui.robot.RobotProp
 import com.example.dayowl.ui.components.rememberRobotController
@@ -72,11 +73,7 @@ internal fun HostSetupContent(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            DayOwlTopBar(
-                title = "Start listening together",
-                subtitle = "Let's get your little listening circle ready.",
-                onNavigateBack = onNavigateBack
-            )
+            DayOwlTopBar(onNavigateBack = onNavigateBack)
         }
     ) { padding ->
         Column(
@@ -87,6 +84,7 @@ internal fun HostSetupContent(
                 .padding(horizontal = Spacing.md),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            ScreenTitle("Start listening together", subtitle = "Let's get your little listening circle ready.")
             RobotCompanion(
                 rememberRobotController(RobotEvent.HOST_SETUP),
                 Modifier.fillMaxWidth().height(210.dp),

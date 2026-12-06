@@ -32,7 +32,7 @@ import com.example.dayowl.ui.components.AudioWaveform
 import com.example.dayowl.ui.components.ConnectionStatusIndicator
 import com.example.dayowl.ui.components.DayOwlCard
 import com.example.dayowl.ui.components.EmptyStateView
-import com.example.dayowl.ui.components.PrimaryActionButton
+import com.example.dayowl.ui.components.SecondaryActionButton
 import com.example.dayowl.ui.components.RobotCompanion
 import com.example.dayowl.ui.robot.RobotEvent
 import com.example.dayowl.ui.robot.RobotProp
@@ -92,8 +92,7 @@ internal fun ListenerContent(
             robot,
             Modifier.fillMaxWidth().height(230.dp),
             prop = RobotProp.HEADPHONES,
-            size = 230.dp,
-            notes = state.audioArriving && !state.reconnecting
+            size = 230.dp
         )
         SessionInfoCard(
             title = "Listening together",
@@ -103,12 +102,7 @@ internal fun ListenerContent(
         Spacer(Modifier.height(12.dp))
         WaveformCard(active = state.audioArriving && !state.reconnecting)
         Spacer(Modifier.height(Spacing.lg))
-        PrimaryActionButton(
-            "Leave Session",
-            onClick = onLeave,
-            containerColor = MaterialTheme.colorScheme.secondary,
-            contentColor = MaterialTheme.colorScheme.onSecondary
-        )
+        SecondaryActionButton("Leave Session", onClick = onLeave)
         Spacer(Modifier.height(Spacing.lg))
     }
 }
