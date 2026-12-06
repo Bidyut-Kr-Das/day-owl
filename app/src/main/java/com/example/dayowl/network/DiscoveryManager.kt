@@ -82,6 +82,7 @@ class DiscoveryManager(
                 if (control.type != PacketType.HOST_INFO) continue
 
                 val name = control.data?.takeIf { it.isNotBlank() } ?: packet.address
+                control.listeners?.let { sessionRepository.recordListenerCount(packet.address, it) }
                 record(packet.address, name, packet.port)
             }
         }

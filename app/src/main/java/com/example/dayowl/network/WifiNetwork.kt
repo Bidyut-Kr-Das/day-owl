@@ -5,6 +5,12 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.NetworkInterface
@@ -17,6 +23,9 @@ import java.net.NetworkInterface
  * effort: on the device that IS the access point there is no WiFi network object, and the socket
  * stays unbound, which is right, because the tether interface is then its only local route.
  */
+/** WIFI: joined a Wi-Fi network. OTHER: a local subnet but no Wi-Fi network, e.g. this phone's hotspot. */
+enum class LocalNetwork { WIFI, OTHER, NONE }
+
 object WifiNetwork {
 
     @Volatile
@@ -66,6 +75,24 @@ object WifiNetwork {
      * default route - cellular, or nowhere - and never reaches the tether subnet. A subnet's own
      * broadcast address (e.g. 192.168.43.255) is routed out of the interface that owns it.
      */
+    /**
+     * Polled, not callback-driven: the hotspot's tether interface raises no ConnectivityManager
+     * event on its own device. A subnet with a broadcast address is exactly what discovery needs;
+     * cellular interfaces are point-to-point and have none.
+     */
+    val localNetwork: Flow<LocalNetwork> = flow {
+        while (true) {
+            emit(
+                when {
+                    (current ?: lookup()) != null -> LocalNetwork.WIFI
+                    broadcastTargets().size > 1 -> LocalNetwork.OTHER
+                    else -> LocalNetwork.NONE
+                }
+            )
+            delay(2000)
+        }
+    }.distinctUntilChanged().flowOn(Dispatchers.IO)
+
     fun broadcastTargets(): List<InetAddress> {
         val out = LinkedHashSet<InetAddress>()
         runCatching {

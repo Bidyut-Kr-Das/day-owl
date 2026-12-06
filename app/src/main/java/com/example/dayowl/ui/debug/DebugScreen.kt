@@ -13,7 +13,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.example.dayowl.ui.robot.LocalRobotRuntime
+import com.example.dayowl.ui.robot.ROBOT_MODEL_PATH
+import com.example.dayowl.ui.robot.RobotAnimationState
+import com.example.dayowl.ui.robot.RobotMotion
+import com.example.dayowl.ui.robot.RobotRuntimeState
+import com.example.dayowl.ui.robot.motionFor3D
+import com.example.dayowl.ui.robot.resolveClip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import com.example.dayowl.ui.components.DayOwlTopBar
 import com.example.dayowl.ui.components.StatRow
 import com.example.dayowl.ui.theme.Spacing
@@ -21,7 +31,7 @@ import com.example.dayowl.ui.theme.Spacing
 @Composable
 fun DebugScreen(onNavigateBack: () -> Unit) {
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
             DayOwlTopBar(
                 title = "Debug",
@@ -52,7 +62,47 @@ fun DebugScreen(onNavigateBack: () -> Unit) {
             section("Capture", listOf("Capture status", "Bytes captured"))
             section("Transport", listOf("Packets sent", "Packets received", "Dropped packets"))
             section("Buffer", listOf("Average latency", "Jitter", "Buffer fill"))
+            robotSection()
         }
+    }
+}
+
+/** What the robot can actually do on this build and device, state by state. */
+private fun LazyListScope.robotSection() {
+    item { SectionHeader("Robot") }
+    item {
+        val runtime = LocalRobotRuntime.current
+        val clips = (runtime as? RobotRuntimeState.Ready)?.runtime?.clipNames?.collectAsState()?.value
+        val renderer = when (runtime) {
+            RobotRuntimeState.Loading -> "Loading"
+            RobotRuntimeState.ModelMissing -> "2D placeholder (no $ROBOT_MODEL_PATH)"
+            RobotRuntimeState.RendererFailed -> "2D placeholder (3D engine failed to start)"
+            is RobotRuntimeState.Ready -> if (clips == null) "3D, model not shown yet" else "3D, ${clips.size} clips"
+        }
+        Column {
+            StatRow(label = "Renderer", value = renderer)
+            if (clips != null) {
+                RobotAnimationState.entries.forEach { state ->
+                    StatRow(
+                        label = state.name,
+                        value = when (motionFor3D(state, clips)) {
+                            RobotMotion.CLIP -> "clip “${resolveClip(state, clips)}”"
+                            RobotMotion.PROCEDURAL -> "whole-body motion"
+                            RobotMotion.NONE -> "not supported"
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String) {
+    Column {
+        Text(text = title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Spacer(modifier = Modifier.height(Spacing.xs))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 

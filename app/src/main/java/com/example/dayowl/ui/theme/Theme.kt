@@ -1,6 +1,5 @@
 package com.example.dayowl.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -78,7 +77,8 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun DayOwlTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    // Dark is the designed look, so it is the default rather than following the system.
+    darkTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
     MaterialTheme(

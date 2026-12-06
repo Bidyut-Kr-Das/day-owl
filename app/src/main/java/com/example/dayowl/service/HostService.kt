@@ -60,6 +60,16 @@ class HostService : Service() {
             .setContentIntent(
                 PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             )
+            // Hosting outlives the Host screen, so the notification must be able to end it too.
+            .addAction(
+                0,
+                "Stop sharing",
+                PendingIntent.getService(
+                    this, 1,
+                    Intent(this, HostService::class.java).setAction(ACTION_STOP_BROADCAST),
+                    PendingIntent.FLAG_IMMUTABLE
+                )
+            )
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -134,7 +144,7 @@ class HostService : Service() {
                 val msg = Control.decode(packet.data) ?: continue
                 when (msg.type) {
                     PacketType.DISCOVER -> {
-                        val info = Control.encode(PacketType.HOST_INFO, sessionName)
+                        val info = Control.encode(PacketType.HOST_INFO, sessionName, lastSeen.size)
                         control.send(info, info.size, packet.address, packet.port)
                     }
                     PacketType.JOIN_REQUEST -> {
@@ -151,9 +161,11 @@ class HostService : Service() {
                             captureEngine?.addClient(packet.address, audioPort)
                             Log.i(TAG, "Client joined: " + key)
                         }
+                        // Every heartbeat, so the UI can tell a listener that has gone quiet.
+                        publishListeners()
                         // Reply to the port the request came FROM. Replying to a fixed control
                         // port sent the accept to a socket that nobody was ever reading.
-                        val response = Control.encode(PacketType.JOIN_ACCEPT)
+                        val response = Control.encode(PacketType.JOIN_ACCEPT, listeners = lastSeen.size)
                         control.send(response, response.size, packet.address, packet.port)
                     }
                     PacketType.LEAVE -> dropClientsAt(packet.address)
@@ -184,7 +196,7 @@ class HostService : Service() {
     private fun startAnnouncer() {
         serviceScope.launch {
             while (isActive) {
-                val info = Control.encode(PacketType.HOST_INFO, sessionName)
+                val info = Control.encode(PacketType.HOST_INFO, sessionName, lastSeen.size)
                 for (target in WifiNetwork.broadcastTargets()) {
                     control.send(info, info.size, InetSocketAddress(target, AudioConfig.UDP_PORT_DISCOVERY))
                 }
@@ -196,9 +208,12 @@ class HostService : Service() {
     private fun dropClient(key: String) {
         if (lastSeen.remove(key) != null) {
             captureEngine?.removeClient(key)
+            publishListeners()
             Log.i(TAG, "Client dropped: " + key)
         }
     }
+
+    private fun publishListeners() = sessionRepository.setListeners(HashMap(lastSeen))
 
     /** LEAVE carries no port, so it drops every stream this address is receiving. */
     private fun dropClientsAt(ip: String) {

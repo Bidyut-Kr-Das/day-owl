@@ -1,97 +1,49 @@
 package com.example.dayowl.ui.session
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.example.dayowl.ui.components.DayOwlTopBar
-import com.example.dayowl.ui.components.StatRow
-import com.example.dayowl.ui.theme.Spacing
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.example.dayowl.audio.quality
+import com.example.dayowl.repository.ConnectionState
+import com.example.dayowl.ui.components.rememberElapsed
+import com.example.dayowl.ui.components.rememberNow
+import com.example.dayowl.ui.join.JoinViewModel
+
+/** The host answers every 2 s; one missed answer means we are re-sending and waiting. */
+private const val HOST_LATE_MS = 3500L
 
 @Composable
 fun SessionScreen(
+    viewModel: JoinViewModel,
     onNavigateBack: () -> Unit,
     onNavigateToDebug: () -> Unit
 ) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            DayOwlTopBar(
-                title = "Session",
-                onNavigateBack = onNavigateBack,
-                actions = {
-                    IconButton(onClick = onNavigateToDebug) {
-                        Icon(Icons.Default.BugReport, contentDescription = "Debug")
-                    }
-                }
-            )
+    val activeSession by viewModel.activeSession.collectAsState()
+    val connection by viewModel.connectionState.collectAsState()
+    val connectedAt by viewModel.connectedAt.collectAsState()
+    val lastReply by viewModel.lastHostReplyAt.collectAsState()
+    val counts by viewModel.hostListenerCounts.collectAsState()
+    val endReason by viewModel.endReason.collectAsState()
+    val stats by viewModel.streamStats.collectAsState()
+    val now = rememberNow(500)
+
+    val reply = lastReply
+    ListenerContent(
+        state = ListenerState(
+            hostName = activeSession?.sessionName,
+            connection = connection,
+            endReason = endReason,
+            listeners = activeSession?.let { counts[it.ipAddress] },
+            quality = stats?.quality(),
+            audioArriving = stats?.let { it.frames > 0 && it.silentMs < 2000 } == true,
+            elapsed = rememberElapsed(connectedAt),
+            reconnecting = connection == ConnectionState.CONNECTED && reply != null && now - reply > HOST_LATE_MS
+        ),
+        onBack = onNavigateBack,
+        onDebug = onNavigateToDebug,
+        onLeave = {
+            viewModel.leaveSession()
+            onNavigateBack()
         }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = Spacing.lg),
-            verticalArrangement = Arrangement.Top
-        ) {
-            Spacer(modifier = Modifier.height(Spacing.sm))
-            Text(
-                text = "Stream",
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(Spacing.lg))
-
-            val shape = MaterialTheme.shapes.medium
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
-                shape = shape,
-                color = MaterialTheme.colorScheme.surfaceContainer
-            ) {
-                Column(modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
-                    StatRow(label = "Bitrate", value = null)
-                    StatRow(label = "Connected listeners", value = null)
-                    StatRow(label = "Packet loss", value = null)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.md))
-            Text(
-                text = "These are not measured on this screen yet. Real counters exist only in " +
-                    "logcat today, so nothing is shown rather than a number the app has not read.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.weight(1f))
-            OutlinedButton(
-                onClick = onNavigateBack,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = MaterialTheme.shapes.medium
-            ) {
-                Text("Close", style = MaterialTheme.typography.titleMedium)
-            }
-            Spacer(modifier = Modifier.height(Spacing.lg))
-        }
-    }
+    )
 }

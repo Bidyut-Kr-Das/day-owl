@@ -14,6 +14,10 @@ datastore = "1.2.1"
 serialization = "1.8.0"
 coroutines = "1.11.0"
 concentus = "1.0.0"
+# Last 4.x built with Kotlin 2.3 (readable by our 2.2 compiler) and Compose BOM 2026.03; 4.19+ needs Kotlin 2.4.
+sceneview = "4.2.0"
+# Test-only: Compose UI tests on the JVM, no device needed.
+robolectric = "4.18.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -38,6 +42,8 @@ androidx-datastore-preferences = { group = "androidx.datastore", name = "datasto
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 concentus = { group = "com.plasmoverse", name = "concentus", version.ref = "concentus" }
+sceneview = { group = "io.github.sceneview", name = "sceneview", version.ref = "sceneview" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

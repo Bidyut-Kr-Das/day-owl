@@ -1,160 +1,139 @@
-package com.example.dayowl.ui.host
+﻿package com.example.dayowl.ui.host
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.projection.MediaProjectionManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import com.example.dayowl.ui.components.DayOwlTopBar
-import com.example.dayowl.ui.theme.Spacing
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import com.example.dayowl.ui.components.DisplayNameDialog
+import com.example.dayowl.ui.components.rememberElapsed
 import org.koin.androidx.compose.koinViewModel
 
+/** Why the last attempt to start hosting did not start. */
+internal enum class HostError { AudioDenied, ProjectionCancelled, ServiceFailed }
+
+private fun Context.granted(permission: String) =
+    ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+/** Android 13+ hides a foreground service's notification until this is granted. */
+private fun Context.notificationsAllowed() =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || granted(Manifest.permission.POST_NOTIFICATIONS)
+
+/**
+ * Owns the permission and screen-capture prompts and picks setup vs. active hosting from real
+ * broadcast state. Leaving this screen never stops the broadcast.
+ */
 @Composable
 fun HostScreen(
     onNavigateBack: () -> Unit,
-    onRequestProjection: () -> Unit,
     viewModel: HostViewModel = koinViewModel()
 ) {
+    val context = LocalContext.current
+    var error by remember { mutableStateOf<HostError?>(null) }
+    var editingName by remember { mutableStateOf(false) }
+    // Duration of the session the user just stopped from this screen, for the "Session ended" note.
+    var endedAfter by remember { mutableStateOf<String?>(null) }
+    // Hosting began from this screen just now, so the robot celebrates on the way in.
+    var startedHere by remember { mutableStateOf(false) }
+
+    val projectionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val data = result.data
+        error = when {
+            result.resultCode != Activity.RESULT_OK || data == null -> HostError.ProjectionCancelled
+            !viewModel.startBroadcast(data) -> HostError.ServiceFailed
+            else -> null
+        }
+        startedHere = error == null
+    }
+    val launchProjection = {
+        endedAfter = null
+        projectionLauncher.launch(context.getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
+    }
+    // Notifications are asked alongside audio but never block hosting: without them the service
+    // still runs, the user just loses the notification and its Stop action.
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (context.granted(Manifest.permission.RECORD_AUDIO)) {
+            error = null
+            launchProjection()
+        } else {
+            error = HostError.AudioDenied
+        }
+    }
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
-                is HostViewModel.HostEvent.RequestProjection -> onRequestProjection()
+                is HostViewModel.HostEvent.RequestProjection -> {
+                    val needed = buildList {
+                        if (!context.granted(Manifest.permission.RECORD_AUDIO)) add(Manifest.permission.RECORD_AUDIO)
+                        if (!context.notificationsAllowed()) add(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    if (needed.isEmpty()) launchProjection() else permissionLauncher.launch(needed.toTypedArray())
+                }
             }
         }
     }
 
     val isBroadcasting by viewModel.isBroadcasting.collectAsState()
+    val listeners by viewModel.listeners.collectAsState()
+    val startedAt by viewModel.broadcastStartedAt.collectAsState()
+    val username by viewModel.username.collectAsState()
+    val network by viewModel.localNetwork.collectAsState()
+    val elapsed = rememberElapsed(startedAt)
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            DayOwlTopBar(
-                title = "Host",
-                onNavigateBack = onNavigateBack
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = Spacing.lg),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            if (isBroadcasting) {
-                LiveIndicator()
-                Spacer(modifier = Modifier.height(Spacing.lg))
-            }
-
-            Text(
-                text = if (isBroadcasting) "Broadcasting" else "Not broadcasting",
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(Spacing.sm))
-            Text(
-                text = if (isBroadcasting) {
-                    "Whatever this phone plays is going out to everyone who joined. " +
-                        "Keep the app open with the screen on for the lowest jitter."
-                } else {
-                    "Android asks for the screen-capture prompt once per session \u2014 that is how it " +
-                        "gates audio capture. Apps that block capture will arrive silent."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(Spacing.xl))
-
-            if (isBroadcasting) {
-                Button(
-                    onClick = { viewModel.stopBroadcast() },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = MaterialTheme.shapes.medium,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                ) {
-                    Text("Stop broadcast", style = MaterialTheme.typography.titleMedium)
-                }
-            } else {
-                Button(
-                    onClick = { viewModel.onStartClicked() },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = MaterialTheme.shapes.medium
-                ) {
-                    Text("Start broadcast", style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        }
+    if (editingName) {
+        DisplayNameDialog(
+            current = username,
+            onSave = { viewModel.updateUsername(it); editingName = false },
+            onDismiss = { editingName = false }
+        )
     }
-}
 
-/** Amber is the one signal colour in the app and this is the only place it appears. */
-@Composable
-private fun LiveIndicator() {
-    val transition = rememberInfiniteTransition(label = "LiveIndicator")
-    val pulse by transition.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.25f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "Pulse"
-    )
-
-    Row(
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.extraLarge)
-            .background(MaterialTheme.colorScheme.tertiaryContainer)
-            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .alpha(pulse)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.tertiary)
-        )
-        Spacer(modifier = Modifier.width(Spacing.sm))
-        Text(
-            text = "LIVE",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onTertiaryContainer
-        )
+    Crossfade(targetState = isBroadcasting, label = "HostState") { live ->
+        if (live) {
+            ActiveHostingContent(
+                deviceName = username.ifBlank { "This phone" },
+                network = network,
+                listeners = listeners,
+                elapsed = elapsed,
+                notificationsOff = !context.notificationsAllowed(),
+                celebrate = startedHere,
+                onClose = onNavigateBack,
+                onStop = {
+                    endedAfter = elapsed
+                    viewModel.stopBroadcast()
+                }
+            )
+        } else {
+            HostSetupContent(
+                username = username,
+                network = network,
+                error = error,
+                endedAfter = endedAfter,
+                onNavigateBack = onNavigateBack,
+                onEditName = { editingName = true },
+                onStart = { viewModel.onStartClicked() },
+                onOpenAppSettings = {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    )
+                }
+            )
+        }
     }
 }
