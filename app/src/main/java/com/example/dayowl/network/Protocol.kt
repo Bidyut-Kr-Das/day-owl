@@ -22,7 +22,9 @@ enum class PacketType {
 @Serializable
 data class ControlPacket(
     val type: PacketType,
-    val data: String? = null
+    val data: String? = null,
+    /** Host -> joiner on HOST_INFO and JOIN_ACCEPT: how many joiners the host is sending to. */
+    val listeners: Int? = null
 )
 
 /**
@@ -35,9 +37,9 @@ object Control {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun encode(type: PacketType, data: String? = null): ByteArray =
+    fun encode(type: PacketType, data: String? = null, listeners: Int? = null): ByteArray =
         byteArrayOf(AudioConfig.PACKET_TYPE_CONTROL) +
-            json.encodeToString(ControlPacket(type, data)).toByteArray()
+            json.encodeToString(ControlPacket(type, data, listeners)).toByteArray()
 
     /**
      * Parses the first [len] bytes of [buf], tolerating a body sent without the type byte.

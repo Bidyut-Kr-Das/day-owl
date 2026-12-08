@@ -5,6 +5,7 @@ import android.util.Log
 import com.example.dayowl.audio.AudioConfig
 import com.example.dayowl.model.SessionInfo
 import com.example.dayowl.repository.ConnectionState
+import com.example.dayowl.repository.EndReason
 import com.example.dayowl.repository.SessionRepository
 import kotlinx.coroutines.*
 import java.util.concurrent.atomic.AtomicLong
@@ -70,6 +71,7 @@ class SessionManager(private val sessionRepository: SessionRepository) {
         }
         endpoint = ep
         audio = audioEp
+        sessionRepository.setEndReason(null)
         sessionRepository.setConnectionState(ConnectionState.CONNECTING)
 
         val lastAccept = AtomicLong(SystemClock.elapsedRealtime())
@@ -82,8 +84,10 @@ class SessionManager(private val sessionRepository: SessionRepository) {
                     if (!ep.isOpen) break
                     continue
                 }
-                if (Control.decode(packet.data)?.type == PacketType.JOIN_ACCEPT) {
+                val msg = Control.decode(packet.data)
+                if (msg?.type == PacketType.JOIN_ACCEPT) {
                     lastAccept.set(SystemClock.elapsedRealtime())
+                    sessionRepository.hostReplied(session.ipAddress, msg.listeners)
                     if (sessionRepository.connectionState.value != ConnectionState.CONNECTED) {
                         sessionRepository.setActiveSession(session)
                         sessionRepository.setConnectionState(ConnectionState.CONNECTED)
@@ -106,11 +110,13 @@ class SessionManager(private val sessionRepository: SessionRepository) {
                 if (connected) {
                     if (SystemClock.elapsedRealtime() - lastAccept.get() > AudioConfig.HOST_TIMEOUT_MS) {
                         Log.i(TAG, "Host stopped answering, tearing down")
+                        sessionRepository.setEndReason(EndReason.HOST_LOST)
                         teardown(ep)
                         return@launch
                     }
                 } else if (++attempts >= JOIN_MAX_ATTEMPTS) {
                     Log.i(TAG, "Join timed out after " + attempts + " attempts")
+                    sessionRepository.setEndReason(EndReason.JOIN_FAILED)
                     teardown(ep)
                     return@launch
                 }
@@ -129,6 +135,7 @@ class SessionManager(private val sessionRepository: SessionRepository) {
         }
 
         // Publish immediately so the UI and ClientService react without waiting on the network.
+        sessionRepository.setEndReason(EndReason.USER_LEFT)
         sessionRepository.setActiveSession(null)
         sessionRepository.setConnectionState(ConnectionState.IDLE)
 

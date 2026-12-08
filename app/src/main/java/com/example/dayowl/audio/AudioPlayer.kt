@@ -9,6 +9,9 @@ import com.example.dayowl.network.AudioPacketizer
 import com.example.dayowl.network.UdpEndpoint
 import org.concentus.OpusDecoder
 import org.concentus.OpusException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * The entire client receive path: two dedicated threads either side of a [FrameRing] of Opus
@@ -30,6 +33,10 @@ class AudioPlayer {
 
     /** When the last audio datagram landed. Zero packets is the failure this had no words for. */
     @Volatile private var lastRxMs = 0L
+
+    private val _stats = MutableStateFlow<StreamStats?>(null)
+    /** The counters below, once a second while playing; null when stopped. */
+    val stats: StateFlow<StreamStats?> = _stats.asStateFlow()
 
     /** Takes ownership of [endpoint]: [stop] closes it to unblock the receive loop. */
     fun start(endpoint: UdpEndpoint): Boolean {
@@ -116,6 +123,8 @@ class AudioPlayer {
         val pcm = ShortArray(AudioConfig.SAMPLES_PER_FRAME)
         var lastLog = System.currentTimeMillis()
         var logNow = false
+        var lastConcealed = ring.concealedCount
+        var lastPlayed = -1L
 
         while (running) {
             // Logged before the ring is consulted, so a session receiving nothing still reports.
@@ -128,6 +137,14 @@ class AudioPlayer {
                 }
                 lastLog = tick
                 logNow = true
+                val played = ring.playoutSeq
+                _stats.value = StreamStats(
+                    concealed = ring.concealedCount - lastConcealed,
+                    frames = if (lastPlayed < 0 || played < 0) 0 else (played - lastPlayed).coerceAtLeast(0),
+                    silentMs = silentMs
+                )
+                lastConcealed = ring.concealedCount
+                lastPlayed = played
             }
 
             val frame = ring.next()
@@ -188,6 +205,7 @@ class AudioPlayer {
         releaseTrack()
         endpoint = null
         ring.reset()
+        _stats.value = null
     }
 
     private fun releaseTrack() {

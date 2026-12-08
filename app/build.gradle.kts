@@ -51,6 +51,8 @@ android {
         // FrameRing and AudioPacketizer are android-free, but AudioConfig still names
         // AudioFormat; default-values keeps any residual stub from throwing.
         unitTests.isReturnDefaultValues = true
+        // Robolectric UI tests need merged resources and the ui-test-manifest activity.
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -71,8 +73,12 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.concentus)
+    implementation(libs.sceneview)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

@@ -16,9 +16,16 @@ class SettingsViewModel(private val dataStoreManager: DataStoreManager) : ViewMo
             initialValue = ""
         )
 
+    val keepScreenAwake: StateFlow<Boolean> = dataStoreManager.keepScreenAwakeFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
     fun updateUsername(newName: String) {
         viewModelScope.launch {
             dataStoreManager.saveUsername(newName)
         }
+    }
+
+    fun setKeepScreenAwake(enabled: Boolean) {
+        viewModelScope.launch { dataStoreManager.saveKeepScreenAwake(enabled) }
     }
 }

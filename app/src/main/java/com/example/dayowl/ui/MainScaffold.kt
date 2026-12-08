@@ -1,110 +1,114 @@
 package com.example.dayowl.ui
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.example.dayowl.ui.theme.Spacing
+import com.example.dayowl.datastore.DataStoreManager
+import com.example.dayowl.repository.ConnectionState
+import com.example.dayowl.repository.SessionRepository
+import org.koin.compose.koinInject
+import com.example.dayowl.ui.robot.ProvideRobotRuntime
+
+val TabScreens = listOf(Screen.Home, Screen.Join, Screen.Settings)
+
+/** Switch tabs without stacking duplicates; each tab keeps its own state. */
+fun NavHostController.navigateToTab(route: String) = navigate(route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
+/**
+ * Holds the screen on while hosting or listening, if the user wants that. Applied to the root view
+ * so it follows the session, not whichever screen happens to be showing.
+ */
+@Composable
+private fun KeepScreenAwakeEffect() {
+    val repository: SessionRepository = koinInject()
+    val store: DataStoreManager = koinInject()
+    val wanted by store.keepScreenAwakeFlow.collectAsState(initial = true)
+    val broadcasting by repository.isBroadcasting.collectAsState()
+    val connection by repository.connectionState.collectAsState()
+    val on = wanted && (broadcasting || connection != ConnectionState.IDLE)
+    val view = LocalView.current
+    DisposableEffect(view, on) {
+        view.keepScreenOn = on
+        onDispose { view.keepScreenOn = false }
+    }
+}
 
 @Composable
-fun MainScaffold(
-    navController: NavHostController,
-    onRequestProjection: () -> Unit
-) {
-    val navItems = listOf(
-        Screen.Home,
-        Screen.Join,
-        Screen.Settings
+fun MainScaffold(navController: NavHostController) = ProvideRobotRuntime {
+    KeepScreenAwakeEffect()
+    val colors = MaterialTheme.colorScheme
+    // One soft blue glow at the top of every screen; screens draw on a transparent container.
+    val backdrop = Brush.radialGradient(
+        colors = listOf(colors.primary.copy(alpha = 0.10f), Color.Transparent),
+        radius = 1400f
     )
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            val navBackStackEntry by navController.currentBackStackEntryAsState()
-            val currentDestination = navBackStackEntry?.destination
-
-            // Only show bottom nav on main screens
-            if (navItems.any { it.route == currentDestination?.route }) {
-                val pillShape = MaterialTheme.shapes.extraLarge
-                Surface(
-                    modifier = Modifier
-                        .padding(horizontal = Spacing.lg, vertical = Spacing.md)
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .shadow(6.dp, pillShape)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, pillShape),
-                    shape = pillShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
-                ) {
-                    NavigationBar(
-                        containerColor = Color.Transparent,
-                        tonalElevation = 0.dp,
-                        modifier = Modifier.height(72.dp)
-                    ) {
-                        navItems.forEach { screen ->
-                            val selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true
-                            NavigationBarItem(
-                                icon = {
-                                    screen.icon?.let {
-                                        Icon(
-                                            imageVector = it,
-                                            contentDescription = screen.label
-                                        )
-                                    }
-                                },
-                                label = {
-                                    Text(
-                                        text = screen.label,
-                                        style = MaterialTheme.typography.labelMedium
+    Box(Modifier.fillMaxSize().background(colors.background).background(backdrop)) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            bottomBar = {
+                val entry by navController.currentBackStackEntryAsState()
+                val destination = entry?.destination
+                if (TabScreens.any { it.route == destination?.route }) {
+                    Column {
+                        HorizontalDivider(color = colors.outlineVariant)
+                        NavigationBar(containerColor = colors.surfaceContainerLow, tonalElevation = 0.dp) {
+                            TabScreens.forEach { screen ->
+                                NavigationBarItem(
+                                    selected = destination?.hierarchy?.any { it.route == screen.route } == true,
+                                    onClick = { navController.navigateToTab(screen.route) },
+                                    icon = { screen.icon?.let { Icon(it, contentDescription = null) } },
+                                    label = { Text(screen.label, style = MaterialTheme.typography.labelMedium) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = colors.primary,
+                                        selectedTextColor = colors.primary,
+                                        unselectedIconColor = colors.onSurfaceVariant,
+                                        unselectedTextColor = colors.onSurfaceVariant,
+                                        indicatorColor = colors.primary.copy(alpha = 0.12f)
                                     )
-                                },
-                                selected = selected,
-                                onClick = {
-                                    navController.navigate(screen.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
                                 )
-                            )
+                            }
                         }
                     }
                 }
             }
+        ) { innerPadding ->
+            NavGraph(
+                navController = navController,
+                // Consume the bottom inset we pad by, so screens with their own Scaffold don't add it again.
+                modifier = Modifier
+                    .padding(bottom = innerPadding.calculateBottomPadding())
+                    .consumeWindowInsets(PaddingValues(bottom = innerPadding.calculateBottomPadding()))
+            )
         }
-    ) { innerPadding ->
-        NavGraph(
-            navController = navController,
-            onRequestProjection = onRequestProjection,
-            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding())
-        )
     }
 }
