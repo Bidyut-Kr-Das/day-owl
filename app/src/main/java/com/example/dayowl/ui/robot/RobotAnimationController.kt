@@ -55,10 +55,16 @@ class RobotAnimationController(
     private val _state = MutableStateFlow(IDLE)
     val state: StateFlow<RobotAnimationState> = _state.asStateFlow()
     private var job: Job? = null
+    private var rest = IDLE
 
     /** The first state is set synchronously so the very first frame already shows it. */
-    fun onEvent(event: RobotEvent) {
-        val s = scriptFor(event)
+    fun onEvent(event: RobotEvent) = play(scriptFor(event))
+
+    /** A tap: wave once, then go back to whatever the screen had it resting in. */
+    fun wave() = play(RobotScript(listOf(WAVE to 1500L), rest))
+
+    private fun play(s: RobotScript) {
+        rest = s.rest
         job?.cancel()
         _state.value = s.steps.firstOrNull()?.first ?: s.rest // run() reports it via onEnter
         job = scope.launch { run(s) }

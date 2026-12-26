@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SignalCellularAlt
@@ -62,7 +61,6 @@ internal data class ListenerState(
 internal fun ListenerContent(
     state: ListenerState,
     onBack: () -> Unit,
-    onDebug: () -> Unit,
     onLeave: () -> Unit
 ) {
     Column(
@@ -73,7 +71,7 @@ internal fun ListenerContent(
             .padding(horizontal = Spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        ListenerHeader(state, onBack, onDebug)
+        ListenerHeader(state, onBack)
         if (state.connection == ConnectionState.IDLE) {
             Spacer(Modifier.height(Spacing.xl))
             EndedState(state.endReason, onBack)
@@ -108,7 +106,7 @@ internal fun ListenerContent(
 }
 
 @Composable
-private fun ListenerHeader(state: ListenerState, onBack: () -> Unit, onDebug: () -> Unit) {
+private fun ListenerHeader(state: ListenerState, onBack: () -> Unit) {
     val (text, tone) = when {
         state.connection == ConnectionState.IDLE -> "Disconnected" to StatusTone.ERROR
         state.connection == ConnectionState.CONNECTING -> "Connecting…" to StatusTone.PENDING
@@ -120,9 +118,6 @@ private fun ListenerHeader(state: ListenerState, onBack: () -> Unit, onDebug: ()
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
         }
         ConnectionStatusIndicator(text, tone, Modifier.align(Alignment.Center))
-        IconButton(onClick = onDebug, modifier = Modifier.align(Alignment.CenterEnd)) {
-            Icon(Icons.Default.BugReport, contentDescription = "Debug", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }
 

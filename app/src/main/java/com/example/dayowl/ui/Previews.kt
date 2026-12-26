@@ -27,7 +27,6 @@ import com.example.dayowl.ui.components.InfoRow
 import com.example.dayowl.ui.components.PrimaryActionButton
 import com.example.dayowl.ui.components.SecondaryActionButton
 import com.example.dayowl.ui.components.StatusTone
-import com.example.dayowl.ui.debug.DebugScreen
 import com.example.dayowl.ui.home.HomeContent
 import com.example.dayowl.ui.host.ActiveHostingContent
 import com.example.dayowl.ui.host.HostError
@@ -99,27 +98,23 @@ private val connected = ListenerState("Asmita Session", ConnectionState.CONNECTE
 
 @Preview(name = "5 Listener connected", heightDp = 860)
 @Composable
-private fun ListenerPreview() = Screen { ListenerContent(connected, {}, {}, {}) }
+private fun ListenerPreview() = Screen { ListenerContent(connected, {}, {}) }
 
 @Preview(name = "5b Listener reconnecting", heightDp = 860)
 @Composable
 private fun ListenerReconnectingPreview() = Screen {
-    ListenerContent(connected.copy(reconnecting = true, quality = StreamQuality.NO_AUDIO, audioArriving = false), {}, {}, {})
+    ListenerContent(connected.copy(reconnecting = true, quality = StreamQuality.NO_AUDIO, audioArriving = false), {}, {})
 }
 
 @Preview(name = "5c Host disconnected", heightDp = 760)
 @Composable
 private fun ListenerLostPreview() = Screen {
-    ListenerContent(connected.copy(connection = ConnectionState.IDLE, endReason = EndReason.HOST_LOST), {}, {}, {})
+    ListenerContent(connected.copy(connection = ConnectionState.IDLE, endReason = EndReason.HOST_LOST), {}, {})
 }
 
 @Preview(name = "6 Settings", heightDp = 900)
 @Composable
 private fun SettingsPreview() = Screen { SettingsContent("Asmita", keepScreenAwake = true, version = "1.2.1", {}, {}) }
-
-@Preview(name = "Debug", heightDp = 700)
-@Composable
-private fun DebugPreview() = Screen { DebugScreen(onNavigateBack = {}) }
 
 @Preview(name = "Components dark", heightDp = 700)
 @Composable

@@ -15,8 +15,7 @@ private const val HOST_LATE_MS = 3500L
 @Composable
 fun SessionScreen(
     viewModel: JoinViewModel,
-    onNavigateBack: () -> Unit,
-    onNavigateToDebug: () -> Unit
+    onNavigateBack: () -> Unit
 ) {
     val activeSession by viewModel.activeSession.collectAsState()
     val connection by viewModel.connectionState.collectAsState()
@@ -40,7 +39,6 @@ fun SessionScreen(
             reconnecting = connection == ConnectionState.CONNECTED && reply != null && now - reply > HOST_LATE_MS
         ),
         onBack = onNavigateBack,
-        onDebug = onNavigateToDebug,
         onLeave = {
             viewModel.leaveSession()
             onNavigateBack()

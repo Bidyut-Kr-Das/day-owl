@@ -11,6 +11,5 @@ sealed class Screen(val route: String, val label: String = "", val icon: ImageVe
     object Host : Screen("host", "Host")
     object Join : Screen("join", "Sessions", Icons.Default.Speaker)
     object Session : Screen("session", "Session")
-    object Debug : Screen("debug", "Debug")
     object Settings : Screen("settings", "Settings", Icons.Default.Settings)
 }

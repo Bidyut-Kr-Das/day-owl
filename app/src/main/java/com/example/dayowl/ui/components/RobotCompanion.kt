@@ -1,8 +1,13 @@
 package com.example.dayowl.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +31,8 @@ import com.example.dayowl.ui.robot.RobotAnimationState
 import com.example.dayowl.ui.robot.RobotEvent
 import com.example.dayowl.ui.robot.RobotIllustration
 import com.example.dayowl.ui.robot.RobotProp
+import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 /** A controller that already shows [initial]'s first state on the first frame. */
 @Composable
@@ -68,12 +75,23 @@ fun RobotCompanion(
         }
         val entry = remember { Animatable(0f) }
         LaunchedEffect(Unit) { entry.animateTo(1f, tween(450)) }
+        val hop = remember { Animatable(0f) }
+        val scope = rememberCoroutineScope()
+        val jumpPx = with(density) { (size * 0.15f).toPx() }
 
         Box(
             Modifier
                 .size(size)
+                .clickable(remember { MutableInteractionSource() }, indication = null) {
+                    if (Random.nextBoolean()) controller.wave()
+                    else scope.launch {
+                        hop.animateTo(1f, tween(180, easing = FastOutSlowInEasing))
+                        hop.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+                    }
+                }
                 .graphicsLayer {
                     translationX = walkX.value
+                    translationY = -hop.value * jumpPx
                     alpha = entry.value
                     val s = 0.85f + 0.15f * entry.value
                     scaleX = s

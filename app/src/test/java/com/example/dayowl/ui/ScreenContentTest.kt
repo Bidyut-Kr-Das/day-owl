@@ -160,7 +160,7 @@ class ScreenContentTest {
     @Test
     fun listener_connected_showsRealStateAndLeaves() {
         var left = 0
-        show { ListenerContent(connected, {}, {}, { left++ }) }
+        show { ListenerContent(connected, {}, { left++ }) }
         rule.onNodeWithText("Connected").assertExists()
         rule.onNodeWithText("Asmita Session").assertExists()
         rule.onNodeWithText("2 listeners").assertExists()
@@ -171,21 +171,21 @@ class ScreenContentTest {
 
     @Test
     fun listener_olderHostAndNoStats_showNothingInvented() {
-        show { ListenerContent(connected.copy(listeners = null, quality = null, audioArriving = false), {}, {}, {}) }
+        show { ListenerContent(connected.copy(listeners = null, quality = null, audioArriving = false), {}, {}) }
         assertEquals(0, rule.onAllNodesWithText("listeners", substring = true).fetchSemanticsNodes().size)
         assertEquals(0, rule.onAllNodesWithText("Stable").fetchSemanticsNodes().size)
     }
 
     @Test
     fun listener_reconnectingAndDisconnected() {
-        show { ListenerContent(connected.copy(reconnecting = true), {}, {}, {}) }
+        show { ListenerContent(connected.copy(reconnecting = true), {}, {}) }
         rule.onNodeWithText("Reconnecting…").assertExists()
     }
 
     @Test
     fun listener_hostLost() {
         var back = 0
-        show { ListenerContent(connected.copy(connection = ConnectionState.IDLE, endReason = EndReason.HOST_LOST), { back++ }, {}, {}) }
+        show { ListenerContent(connected.copy(connection = ConnectionState.IDLE, endReason = EndReason.HOST_LOST), { back++ }, {}) }
         rule.onNodeWithText("Host disconnected").assertExists()
         rule.onNodeWithText("Find sessions").performScrollTo().performClick()
         assertEquals(1, back)
@@ -231,7 +231,7 @@ class SmallScreenTest {
             DayOwlTheme {
                 ListenerContent(
                     ListenerState("Asmita Session", ConnectionState.CONNECTED, null, 4, StreamQuality.FAIR, true, "01:02:03", false),
-                    {}, {}, {}
+                    {}, {}
                 )
             }
         }

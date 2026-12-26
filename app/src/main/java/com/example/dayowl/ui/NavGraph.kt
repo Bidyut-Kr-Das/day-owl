@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.example.dayowl.ui.debug.DebugScreen
 import com.example.dayowl.ui.home.HomeScreen
 import com.example.dayowl.ui.host.HostScreen
 import com.example.dayowl.ui.join.JoinScreen
@@ -57,12 +56,8 @@ fun NavGraph(
             val joinEntry = remember(entry) { navController.getBackStackEntry(Screen.Join.route) }
             SessionScreen(
                 viewModel = koinViewModel<JoinViewModel>(viewModelStoreOwner = joinEntry),
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToDebug = { navController.navigate(Screen.Debug.route) }
+                onNavigateBack = { navController.popBackStack() }
             )
-        }
-        composable(Screen.Debug.route) {
-            DebugScreen(onNavigateBack = { navController.popBackStack() })
         }
         composable(Screen.Settings.route) {
             SettingsScreen(viewModel = koinViewModel())

@@ -129,16 +129,13 @@ private fun DrawScope.limb(from: Offset, to: Offset, width: Float) {
     drawLine(Rim.copy(alpha = 0.25f), from - rim, to - rim, width * 0.16f, StrokeCap.Round)
 }
 
-/** Upper arm, elbow ball, forearm and mitten hand, hanging from [shoulder]; [out] is -1 left, +1 right. */
+/** A plain rounded arm hanging from [shoulder], splayed slightly outward; [out] is -1 left, +1 right. */
 private fun DrawScope.arm(shoulder: Offset, out: Float) {
     val w = size.minDimension
-    val elbow = shoulder + Offset(out * w * 0.025f, w * 0.085f)
-    val hand = elbow + Offset(-out * w * 0.005f, w * 0.075f)
-    limb(shoulder, elbow, w * 0.072f)
-    limb(elbow, hand, w * 0.066f)
-    ball(elbow, w * 0.025f, dark = true)
-    ball(hand, w * 0.043f)
-    ball(shoulder, w * 0.036f)
+    val armW = w * 0.075f
+    rotate(-out * 8f, pivot = shoulder) {
+        shellRect(shoulder - Offset(armW / 2, armW / 2), Size(armW, w * 0.19f), armW / 2)
+    }
 }
 
 private fun DrawScope.drawRobot(
@@ -174,17 +171,11 @@ private fun DrawScope.drawRobot(
     val happy = state == RobotAnimationState.CONNECTED || state == RobotAnimationState.DANCE
 
     rotate(lean, pivot = Offset(cx, w * 0.9f)) {
-        // Legs: hip, ball knee, shin, rounded boot. They alternate while walking.
+        // Legs: plain stubby pills that alternate while walking.
+        val legW = w * 0.085f
         val stride = if (state == RobotAnimationState.WALK) w * 0.03f * wave(1.6f) else 0f
         listOf(-1f to stride, 1f to -stride).forEach { (side, s) ->
-            val x = cx + side * w * 0.07f
-            val hip = Offset(x, w * 0.66f + bob)
-            val knee = Offset(x, w * 0.75f + bob + s * 0.5f)
-            val ankle = Offset(x, w * 0.83f + bob + s)
-            limb(hip, knee, w * 0.07f)
-            limb(knee, ankle, w * 0.066f)
-            ball(knee, w * 0.034f, dark = true)
-            shellRect(Offset(x - w * 0.065f + side * w * 0.01f, ankle.y - w * 0.02f), Size(w * 0.13f, w * 0.07f), w * 0.035f)
+            shellRect(Offset(cx + side * w * 0.07f - legW / 2, w * 0.64f + bob), Size(legW, w * 0.24f + s), legW / 2)
         }
 
         // Torso: narrower than the head, seam and chest button.
